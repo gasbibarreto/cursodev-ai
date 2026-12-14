@@ -12,9 +12,9 @@ const fraunces = Fraunces({
 });
 
 export const metadata = {
-  title: "Quiz de Conhecimentos Gerais, Música e História",
+  title: "Em construção — Reconstruindo o TabNews",
   description:
-    "Um quiz leve e instigante para testar seus conhecimentos em Conhecimentos Gerais, Música e História.",
+    "Estamos neste exato momento reconstruindo o TabNews, um lugar na internet para quem trabalho com tecnologia e precisa consumir conteúdos com valor concreto.",
 };
 
 export default function RootLayout({ children }) {
