@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import ConfettiBurst from "./confetti-burst";
 
 export const dynamic = "force-dynamic";
@@ -5,6 +6,17 @@ export const dynamic = "force-dynamic";
 const TABNEWS_CONTENTS_API_URL =
   "https://www.tabnews.com.br/api/v1/contents?per_page=1&strategy=new";
 const TABNEWS_OFFICIAL_URL = "https://www.tabnews.com.br";
+const numberFormatter = new Intl.NumberFormat("pt-BR");
+
+const metricLoadingFallback = (
+  <span
+    className="metric-value metric-skeleton"
+    role="status"
+    aria-label="Carregando total de conteúdos"
+  >
+    &nbsp;
+  </span>
+);
 
 async function getTotalPublishedContents() {
   try {
@@ -16,12 +28,17 @@ async function getTotalPublishedContents() {
       },
     });
 
-    if (!response.ok) {
+    const totalHeader = response.ok
+      ? response.headers.get("x-pagination-total-rows")
+      : null;
+
+    void response.body?.cancel().catch(() => {});
+
+    if (totalHeader === null) {
       return null;
     }
 
-    const totalHeader = response.headers.get("x-pagination-total-rows");
-    const total = Number.parseInt(totalHeader ?? "", 10);
+    const total = Number.parseInt(totalHeader, 10);
 
     if (!Number.isFinite(total) || total < 0) {
       return null;
@@ -33,19 +50,34 @@ async function getTotalPublishedContents() {
   }
 }
 
-export default async function HomePage() {
+async function PublishedContentsCount() {
   const totalContents = await getTotalPublishedContents();
-  const formattedTotal =
-    totalContents !== null
-      ? new Intl.NumberFormat("pt-BR").format(totalContents)
-      : null;
 
+  if (totalContents === null) {
+    return (
+      <strong className="metric-value metric-fallback">
+        Indisponível no momento
+      </strong>
+    );
+  }
+
+  return (
+    <strong className="metric-value">
+      {numberFormatter.format(totalContents)}
+    </strong>
+  );
+}
+
+export default function HomePage() {
   return (
     <div className="page-shell">
       <ConfettiBurst />
 
       <main className="main-container">
-        <section className="card construction-card" aria-labelledby="page-title">
+        <section
+          className="card construction-card"
+          aria-labelledby="page-title"
+        >
           <div className="status-pill">
             <span className="status-dot" aria-hidden="true" />
             <span>TabNews</span>
@@ -65,13 +97,9 @@ export default async function HomePage() {
             <span className="metric-label">
               Total de conteúdos publicados no TabNews
             </span>
-            {formattedTotal !== null ? (
-              <strong className="metric-value">{formattedTotal}</strong>
-            ) : (
-              <strong className="metric-value metric-fallback">
-                Indisponível no momento
-              </strong>
-            )}
+            <Suspense fallback={metricLoadingFallback}>
+              <PublishedContentsCount />
+            </Suspense>
             <span className="metric-note">
               Atualizado a cada acesso pela API pública do TabNews
             </span>
